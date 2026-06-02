@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>M487 Peripheral Dashboard</title>
+<style>
+:root {
+    --bg-1: #091420;
+    --bg-2: #173a52;
+    --panel: rgba(10, 21, 35, 0.85);
+    --line: rgba(114, 214, 255, 0.16);
+    --text: #ebf7ff;
+    --muted: #95b4cb;
+    --cyan: #72d6ff;
+    --green: #5ee6a0;
+    --amber: #ffbf60;
+}
+* { box-sizing: border-box; }
+body {
+    margin: 0;
+    min-height: 100vh;
+    font-family: "Trebuchet MS", Verdana, sans-serif;
+    color: var(--text);
+    background:
+        radial-gradient(circle at top right, rgba(114, 214, 255, 0.16), transparent 25%),
+        linear-gradient(135deg, var(--bg-1), var(--bg-2));
+}
+.wrap {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 24px;
+}
+.hero {
+    padding: 26px 28px;
+    border-radius: 28px;
+    background: linear-gradient(135deg, rgba(114, 214, 255, 0.12), rgba(94, 230, 160, 0.08));
+    border: 1px solid rgba(114, 214, 255, 0.16);
+    box-shadow: 0 18px 48px rgba(0, 0, 0, 0.2);
+}
+.hero h1 {
+    margin: 12px 0 10px;
+    font-size: clamp(30px, 5vw, 48px);
+}
+.hero p {
+    margin: 0;
+    max-width: 760px;
+    color: var(--muted);
+    line-height: 1.6;
+}
+.badge {
+    display: inline-block;
+    padding: 7px 12px;
+    border-radius: 999px;
+    background: rgba(114, 214, 255, 0.14);
+    color: var(--cyan);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    font-size: 12px;
+}
+.grid {
+    display: grid;
+    gap: 18px;
+    margin-top: 20px;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+}
+.panel {
+    padding: 22px;
+    border-radius: 22px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    box-shadow: 0 18px 48px rgba(0, 0, 0, 0.18);
+}
+.span-4 { grid-column: span 4; }
+.span-6 { grid-column: span 6; }
+.span-8 { grid-column: span 8; }
+.span-12 { grid-column: span 12; }
+h2, h3 {
+    margin: 0 0 14px;
+}
+.metric {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 12px;
+}
+.value {
+    font-size: clamp(32px, 4vw, 46px);
+    font-weight: bold;
+}
+.sub {
+    color: var(--muted);
+    font-size: 13px;
+}
+.bar {
+    margin-top: 16px;
+    height: 10px;
+    border-radius: 999px;
+    overflow: hidden;
+    background: rgba(255, 255, 255, 0.08);
+}
+.bar > span {
+    display: block;
+    height: 100%;
+    width: 0;
+    background: linear-gradient(90deg, var(--cyan), var(--green));
+}
+.state-pill {
+    display: inline-block;
+    min-width: 88px;
+    text-align: center;
+    padding: 10px 14px;
+    border-radius: 999px;
+    font-weight: bold;
+    background: rgba(255, 255, 255, 0.08);
+}
+.state-off {
+    background: rgba(255, 255, 255, 0.08);
+    color: #d9ebf7;
+}
+.state-on {
+    background: rgba(94, 230, 160, 0.18);
+    color: #75f0ad;
+}
+.state-pressed {
+    background: rgba(255, 180, 84, 0.2);
+    color: #ffbf60;
+}
+.row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+}
+.gpio-row {
+    display: block;
+}
+button {
+    border: 0;
+    border-radius: 14px;
+    padding: 13px 16px;
+    font-weight: bold;
+    color: #05131d;
+    background: linear-gradient(135deg, #72d6ff, #5ee6a0);
+    cursor: pointer;
+}
+.button-off {
+    background: linear-gradient(135deg, #ffd28a, #ff8f5f);
+}
+.toggle-switch {
+    margin-top: 0;
+    width: 98px;
+    padding: 0;
+    background: transparent;
+    color: var(--text);
+}
+.toggle-track {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 98px;
+    height: 46px;
+    padding: 0 12px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: rgba(255, 255, 255, 0.08);
+    overflow: hidden;
+}
+.toggle-switch.is-on .toggle-track {
+    background: linear-gradient(135deg, rgba(255, 210, 138, 0.25), rgba(255, 143, 95, 0.2));
+}
+.toggle-label {
+    position: relative;
+    z-index: 1;
+    font-size: 10px;
+    font-weight: bold;
+    letter-spacing: 0.5px;
+}
+.toggle-switch.is-on .toggle-label-left,
+.toggle-switch:not(.is-on) .toggle-label-right {
+    color: rgba(235, 247, 255, 0.55);
+}
+.toggle-knob {
+    position: absolute;
+    top: 4px;
+    left: 4px;
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #edf7ff, #72d6ff);
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.24);
+    transition: transform 0.2s ease, background 0.2s ease;
+}
+.toggle-switch.is-on .toggle-knob {
+    transform: translateX(52px);
+    background: linear-gradient(135deg, #fff7ea, #ffd28a);
+}
+.slider-block {
+    margin-top: 14px;
+}
+.slider-head {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 6px;
+}
+input[type=range] {
+    width: 100%;
+}
+.json {
+    margin: 0;
+    padding: 16px;
+    border-radius: 16px;
+    background: rgba(0, 0, 0, 0.22);
+    color: #d9f3ff;
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 13px;
+    white-space: pre-wrap;
+    overflow: auto;
+}
+.status-line {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    color: var(--muted);
+}
+.dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--amber);
+}
+@media (max-width: 900px) {
+    .span-4, .span-6, .span-8, .span-12 { grid-column: span 12; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+    <section class="hero">
+        <span class="badge">M487 APROM Application</span>
+        <h1>Peripheral dashboard for ADC, GPIO and PWM.</h1>
+        <p>This page talks to the embedded lwIP HTTP service on the application firmware and exposes live board telemetry plus simple output control for the PFM-M487 platform.</p>
+    </section>
+
+    <section class="grid">
+        <article class="panel span-4">
+            <h2>ADC0 / PB8</h2>
+            <div class="metric">
+                <div class="value" id="adc0">0.000 V</div>
+                <div class="sub" id="adc0hex">raw 0 (0x000)</div>
+            </div>
+            <div class="bar"><span id="adc0bar"></span></div>
+        </article>
+
+        <article class="panel span-4">
+            <h2>ADC1 / PB9</h2>
+            <div class="metric">
+                <div class="value" id="adc1">0.000 V</div>
+                <div class="sub" id="adc1hex">raw 0 (0x000)</div>
+            </div>
+            <div class="bar"><span id="adc1bar"></span></div>
+        </article>
+
+        <article class="panel span-4">
+            <h2>Runtime</h2>
+            <div class="metric">
+                <div class="value" id="uptimeSec">0</div>
+                <div class="sub">seconds since APP start</div>
+            </div>
+            <div style="height:16px"></div>
+            <div class="status-line">
+                <span class="dot" id="pollDot"></span>
+                <span id="pollText">Waiting for status poll</span>
+            </div>
+            <p class="sub">ADC VREF: <span id="adcVref">3.300 V</span></p>
+            <p class="sub">Band-gap raw: <span id="adcBgRaw">0</span></p>
+            <p class="sub">HTTP status refresh runs every 1000 ms.</p>
+        </article>
+
+        <article class="panel span-6">
+            <h2>GPIO</h2>
+            <div class="gpio-row">
+                <div>
+                    <div class="sub">PH1 LED_Y Output</div>
+                    <div style="height:8px"></div>
+                    <button id="gpioBtn" class="toggle-switch" type="button" aria-pressed="false" onclick="toggleGPIO()">
+                        <span class="toggle-track">
+                            <span class="toggle-label toggle-label-left">OFF</span>
+                            <span class="toggle-label toggle-label-right">ON</span>
+                            <span class="toggle-knob"></span>
+                        </span>
+                    </button>
+                </div>
+            </div>
+            <div style="height:16px"></div>
+            <div class="row">
+                <div>
+                    <div class="sub">PG15 SW2 Input</div>
+                    <div class="state-pill" id="gpioInState">RELEASED</div>
+                </div>
+            </div>
+        </article>
+
+        <article class="panel span-6">
+            <h2>PWM / PB6</h2>
+            <div class="slider-block">
+                <div class="slider-head">
+                    <span>Frequency</span>
+                    <b><span id="pwmFreq">1000</span> Hz</b>
+                </div>
+                <input id="freqSlider" type="range" min="100" max="10000" step="100" value="1000" oninput="syncLabels()" onchange="updatePWM()">
+            </div>
+            <div class="slider-block">
+                <div class="slider-head">
+                    <span>Duty</span>
+                    <b><span id="pwmDuty">50</span> %</b>
+                </div>
+                <input id="dutySlider" type="range" min="0" max="100" step="1" value="50" oninput="syncLabels()" onchange="updatePWM()">
+            </div>
+        </article>
+
+        <article class="panel span-12">
+            <h2>Maintenance</h2>
+            <p class="sub">Invalidate the current APP checksum and reboot directly into the bootloader update page.</p>
+            <button class="button-off" type="button" onclick="enterBootloader()">Reboot To Bootloader</button>
+        </article>
+
+        <article class="panel span-12">
+            <h3>Raw JSON</h3>
+            <pre class="json" id="jsonStatus">Loading...</pre>
+        </article>
+    </section>
+</div>
+
+<script>
+var lastState = null;
+var pollTimerId = 0;
+var reconnectTimerId = 0;
+
+function syncLabels() {
+    document.getElementById('pwmFreq').textContent = document.getElementById('freqSlider').value;
+    document.getElementById('pwmDuty').textContent = document.getElementById('dutySlider').value;
+}
+
+function adcPercent(value) {
+    return Math.max(0, Math.min(100, Math.round((value / 4095) * 100)));
+}
+
+function formatHex(value) {
+    var text = value.toString(16).toUpperCase();
+    while (text.length < 3) {
+        text = '0' + text;
+    }
+    return '0x' + text;
+}
+
+function formatVoltage(mv) {
+    return (mv / 1000).toFixed(3) + ' V';
+}
+
+function applyState(data) {
+    lastState = data;
+    document.getElementById('adc0').textContent = formatVoltage(data.adc0_mv);
+    document.getElementById('adc1').textContent = formatVoltage(data.adc1_mv);
+    document.getElementById('adc0hex').textContent = 'raw ' + data.adc0 + ' (' + formatHex(data.adc0) + ')';
+    document.getElementById('adc1hex').textContent = 'raw ' + data.adc1 + ' (' + formatHex(data.adc1) + ')';
+    document.getElementById('adc0bar').style.width = adcPercent(data.adc0) + '%';
+    document.getElementById('adc1bar').style.width = adcPercent(data.adc1) + '%';
+    document.getElementById('adcVref').textContent = formatVoltage(data.adc_vref_mv);
+    document.getElementById('adcBgRaw').textContent = data.adc_bg_raw;
+
+    document.getElementById('gpioInState').textContent = data.gpio_in ? 'PRESSED' : 'RELEASED';
+    document.getElementById('gpioInState').className = data.gpio_in ? 'state-pill state-pressed' : 'state-pill state-off';
+
+    document.getElementById('gpioBtn').className = data.gpio_out ? 'toggle-switch is-on' : 'toggle-switch';
+    document.getElementById('gpioBtn').setAttribute('aria-pressed', data.gpio_out ? 'true' : 'false');
+
+    document.getElementById('pwmFreq').textContent = data.pwm_freq;
+    document.getElementById('pwmDuty').textContent = data.pwm_duty;
+    document.getElementById('uptimeSec').textContent = data.uptime_sec;
+    document.getElementById('freqSlider').value = data.pwm_freq;
+    document.getElementById('dutySlider').value = data.pwm_duty;
+    document.getElementById('jsonStatus').textContent = JSON.stringify(data, null, 2);
+    document.getElementById('pollDot').style.background = '#5ee6a0';
+    document.getElementById('pollText').textContent = 'Status updated successfully';
+}
+
+function fetchStatus() {
+    fetch('/status')
+        .then(function (response) {
+            if (!response.ok) {
+                throw new Error('HTTP ' + response.status);
+            }
+            return response.json();
+        })
+        .then(function (data) {
+            applyState(data);
+        })
+        .catch(function (error) {
+            document.getElementById('pollDot').style.background = '#ffbf60';
+            document.getElementById('pollText').textContent = 'Status poll failed: ' + error.message;
+        });
+}
+
+function startStatusPolling() {
+    if (pollTimerId !== 0) {
+        clearInterval(pollTimerId);
+    }
+    pollTimerId = setInterval(fetchStatus, 1000);
+}
+
+function stopStatusPolling() {
+    if (pollTimerId !== 0) {
+        clearInterval(pollTimerId);
+        pollTimerId = 0;
+    }
+}
+
+function tryReturnToRoot() {
+    fetch('/', { cache: 'no-store' })
+        .then(function (response) {
+            if (!response.ok) {
+                throw new Error('HTTP ' + response.status);
+            }
+            window.location.replace('/');
+        })
+        .catch(function () {
+            reconnectTimerId = window.setTimeout(tryReturnToRoot, 1000);
+        });
+}
+
+function scheduleReconnect() {
+    if (reconnectTimerId !== 0) {
+        clearTimeout(reconnectTimerId);
+    }
+    reconnectTimerId = window.setTimeout(tryReturnToRoot, 1200);
+}
+
+function toggleGPIO() {
+    var nextState = 1;
+    if (lastState && lastState.gpio_out) {
+        nextState = 0;
+    }
+
+    fetch('/gpio', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: 'state=' + nextState
+    })
+    .then(function (response) { return response.json(); })
+    .then(function (data) { applyState(data); });
+}
+
+function updatePWM() {
+    var freq = document.getElementById('freqSlider').value;
+    var duty = document.getElementById('dutySlider').value;
+
+    fetch('/pwm', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: 'freq=' + freq + '&duty=' + duty
+    })
+    .then(function (response) { return response.json(); })
+    .then(function (data) { applyState(data); });
+}
+
+function enterBootloader() {
+    if (!window.confirm('This will invalidate the current APP checksum and reboot into the bootloader. Continue?')) {
+        return;
+    }
+
+    stopStatusPolling();
+    document.getElementById('pollDot').style.background = '#ffbf60';
+    document.getElementById('pollText').textContent = 'Bootloader reboot requested';
+
+    fetch('/boot', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: 'action=boot'
+    })
+    .then(function (response) { return response.text(); })
+    .then(function () {
+        document.getElementById('pollText').textContent = 'APP checksum invalidated. Waiting for reboot and reconnect...';
+        scheduleReconnect();
+    })
+    .catch(function () {
+        document.getElementById('pollText').textContent = 'Bootloader request sent. Waiting for reconnect...';
+        scheduleReconnect();
+    });
+}
+
+syncLabels();
+fetchStatus();
+startStatusPolling();
+</script>
+</body>
+</html>

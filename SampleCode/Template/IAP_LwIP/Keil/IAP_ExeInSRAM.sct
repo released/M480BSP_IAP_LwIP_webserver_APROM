@@ -1,0 +1,28 @@
+LR_BOOT 0x00000000 0x00020000
+{
+    ER_STARTUP +0
+    {
+        startup_M480.o (RESET, +First)
+    }
+
+    ER_BOOT_RO +0
+    {
+        *(InRoot$$Sections)
+        .ANY (+RO)
+    }
+
+    ER_VECTOR_SRAM 0x20000000 0x00000200
+    {
+        *(VectorSection)
+    }
+
+    ER_SRAM_CODE +0 0x00002000
+    {
+        *(SRAMCode)
+    }
+
+    RW_IRAM1 +0 0x00025E00
+    {
+        .ANY (+RW +ZI)
+    }
+}

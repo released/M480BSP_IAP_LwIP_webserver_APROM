@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>M487 IAP Upload</title>
+<style>
+:root {
+    --bg: #0f1724;
+    --bg2: #183751;
+    --panel: rgba(7, 19, 30, 0.86);
+    --line: rgba(113, 206, 255, 0.2);
+    --text: #edf7ff;
+    --muted: #9cb7cf;
+    --accent: #57d7ff;
+    --good: #58d68d;
+    --warn: #ffb454;
+}
+* { box-sizing: border-box; }
+body {
+    margin: 0;
+    min-height: 100vh;
+    font-family: "Trebuchet MS", Verdana, sans-serif;
+    color: var(--text);
+    background:
+        radial-gradient(circle at top left, rgba(87, 215, 255, 0.15), transparent 28%),
+        linear-gradient(135deg, var(--bg), var(--bg2));
+    padding: 24px;
+}
+.layout {
+    max-width: 1080px;
+    margin: 0 auto;
+    display: grid;
+    gap: 20px;
+    grid-template-columns: 1.15fr 0.85fr;
+}
+.panel {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 24px;
+    padding: 28px;
+    box-shadow: 0 18px 48px rgba(0, 0, 0, 0.24);
+}
+.tag {
+    display: inline-block;
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: rgba(87, 215, 255, 0.12);
+    color: var(--accent);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    font-size: 12px;
+}
+h1, h2 { margin: 16px 0 12px; }
+p, li {
+    color: var(--muted);
+    line-height: 1.6;
+}
+ul {
+    margin: 16px 0 0;
+    padding-left: 18px;
+}
+.upload-box {
+    margin-top: 20px;
+    border: 1px dashed rgba(255, 255, 255, 0.2);
+    border-radius: 20px;
+    padding: 20px;
+    background: rgba(255, 255, 255, 0.03);
+}
+input[type=file] {
+    width: 100%;
+    padding: 16px;
+    border-radius: 14px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: rgba(0, 0, 0, 0.12);
+    color: #fff;
+}
+button {
+    margin-top: 16px;
+    width: 100%;
+    border: 0;
+    border-radius: 14px;
+    padding: 15px 18px;
+    font-weight: bold;
+    color: #041019;
+    background: linear-gradient(135deg, #74e0ff, #29a6ff);
+    cursor: pointer;
+}
+button:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+.meter {
+    margin-top: 18px;
+    width: 100%;
+    height: 12px;
+    border-radius: 999px;
+    overflow: hidden;
+    background: rgba(255, 255, 255, 0.08);
+}
+.meter > span {
+    display: block;
+    height: 100%;
+    width: 0;
+    background: linear-gradient(90deg, #57d7ff, #58d68d);
+    transition: width 0.2s ease;
+}
+.status {
+    margin-top: 12px;
+    min-height: 24px;
+    font-weight: bold;
+}
+.status.good { color: var(--good); }
+.status.warn { color: var(--warn); }
+.file-meta {
+    margin-top: 14px;
+    display: grid;
+    gap: 10px;
+}
+.facts {
+    display: grid;
+    gap: 12px;
+    margin-top: 18px;
+}
+.fact {
+    padding: 14px 16px;
+    border-radius: 16px;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+}
+.fact b {
+    display: block;
+    margin-bottom: 6px;
+    color: #fff;
+}
+code {
+    color: #d5f4ff;
+}
+@media (max-width: 820px) {
+    .layout { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+<div class="layout">
+    <section class="panel">
+        <span class="tag">Bootloader Upload</span>
+        <h1>Program the application region.</h1>
+        <p>Select the post-build application binary generated from the AP project. The image should already contain the CRC appended by the AP checksum batch.</p>
+
+        <div class="upload-box">
+            <label for="fwfile">Application image</label>
+            <input id="fwfile" type="file" accept=".bin">
+            <div class="file-meta">
+                <div class="fact">
+                    <b>Selected file</b>
+                    <span id="fileName">No file selected.</span>
+                </div>
+                <div class="fact">
+                    <b>Browser path</b>
+                    <code id="filePath">-</code>
+                </div>
+                <div class="fact">
+                    <b>File size</b>
+                    <span id="fileSize">0 bytes</span>
+                </div>
+            </div>
+            <button id="uploadBtn" type="button" onclick="uploadFile()">Upload Binary</button>
+            <div class="meter"><span id="bar"></span></div>
+            <div id="status" class="status warn">Waiting for file selection.</div>
+        </div>
+    </section>
+
+    <aside class="panel">
+        <span class="tag">Checks</span>
+        <h2>Before You Upload</h2>
+        <div class="facts">
+            <div class="fact">
+                <b>Target range</b>
+                APP region starts at <code>0x00020000</code>.
+            </div>
+            <div class="fact">
+                <b>Expected artifact</b>
+                Use the AP project binary after <code>generateChecksum.bat</code>.
+            </div>
+            <div class="fact">
+                <b>Transport mode</b>
+                This page sends raw <code>application/octet-stream</code> data to simplify MCU-side parsing.
+            </div>
+        </div>
+        <ul>
+            <li>Keep the board powered during the full upload.</li>
+            <li>Wait for the completion page before resetting.</li>
+            <li>If upload is interrupted, reconnect and upload again.</li>
+        </ul>
+    </aside>
+</div>
+
+<script>
+function setStatus(text, className) {
+    var node = document.getElementById('status');
+    node.textContent = text;
+    node.className = 'status ' + className;
+}
+
+function setRetryStatus(prefix) {
+    setStatus(prefix + ' Please run upload again.', 'warn');
+}
+
+function formatBytes(size) {
+    var units = ['bytes', 'KB', 'MB', 'GB'];
+    var value = size;
+    var idx = 0;
+
+    while (value >= 1024 && idx < (units.length - 1)) {
+        value = value / 1024;
+        idx++;
+    }
+
+    if (idx === 0) {
+        return value + ' ' + units[idx];
+    }
+
+    return value.toFixed(2) + ' ' + units[idx] + ' (' + size + ' bytes)';
+}
+
+function updateSelectedFileInfo() {
+    var input = document.getElementById('fwfile');
+    var file = input.files && input.files[0];
+    var nameNode = document.getElementById('fileName');
+    var pathNode = document.getElementById('filePath');
+    var sizeNode = document.getElementById('fileSize');
+
+    if (!file) {
+        nameNode.textContent = 'No file selected.';
+        pathNode.textContent = '-';
+        sizeNode.textContent = '0 bytes';
+        setStatus('Waiting for file selection.', 'warn');
+        return;
+    }
+
+    nameNode.textContent = file.name;
+    pathNode.textContent = input.value || file.name;
+    sizeNode.textContent = formatBytes(file.size);
+    setStatus('Ready to upload ' + file.name + '.', 'warn');
+}
+
+function uploadFile() {
+    var input = document.getElementById('fwfile');
+    var button = document.getElementById('uploadBtn');
+    var bar = document.getElementById('bar');
+    var file = input.files && input.files[0];
+    var xhr;
+
+    if (!file) {
+        setStatus('Select a .bin file first.', 'warn');
+        return;
+    }
+
+    button.disabled = true;
+    bar.style.width = '0%';
+    setStatus('Uploading ' + file.name + ' ...', 'warn');
+
+    xhr = new XMLHttpRequest();
+    xhr.open('POST', '/upload.cgi', true);
+    xhr.setRequestHeader('Content-Type', 'application/octet-stream');
+    xhr.timeout = 30000;
+
+    xhr.upload.onprogress = function (event) {
+        var percent;
+        if (event.lengthComputable) {
+            percent = Math.floor((event.loaded / event.total) * 100);
+            bar.style.width = percent + '%';
+            setStatus('Uploading ' + percent + '%', 'warn');
+        }
+    };
+
+    xhr.onload = function () {
+        button.disabled = false;
+        if (xhr.status >= 200 && xhr.status < 300) {
+            bar.style.width = '100%';
+            document.open();
+            document.write(xhr.responseText);
+            document.close();
+        } else {
+            setRetryStatus('Upload failed. HTTP status: ' + xhr.status + '.');
+        }
+    };
+
+    xhr.onerror = function () {
+        button.disabled = false;
+        setRetryStatus('Network error during upload.');
+    };
+
+    xhr.onabort = function () {
+        button.disabled = false;
+        setRetryStatus('Upload aborted.');
+    };
+
+    xhr.ontimeout = function () {
+        button.disabled = false;
+        setRetryStatus('Upload timeout.');
+    };
+
+    xhr.send(file);
+}
+
+document.getElementById('fwfile').addEventListener('change', updateSelectedFileInfo);
+</script>
+</body>
+</html>

@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>M487 IAP Login</title>
+<style>
+:root {
+    --bg-a: #08131f;
+    --bg-b: #0f2b3f;
+    --panel: rgba(8, 20, 34, 0.82);
+    --line: rgba(124, 184, 255, 0.22);
+    --text: #e9f3ff;
+    --muted: #9bb8d4;
+    --accent: #5cc7ff;
+    --accent-strong: #1d90ff;
+}
+* { box-sizing: border-box; }
+body {
+    margin: 0;
+    min-height: 100vh;
+    font-family: "Trebuchet MS", Verdana, sans-serif;
+    color: var(--text);
+    background:
+        radial-gradient(circle at top right, rgba(92, 199, 255, 0.16), transparent 32%),
+        linear-gradient(135deg, var(--bg-a), var(--bg-b));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+}
+.shell {
+    width: min(940px, 100%);
+    display: grid;
+    gap: 20px;
+    grid-template-columns: 1.2fr 0.9fr;
+}
+.hero, .panel {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 24px;
+    padding: 28px;
+    backdrop-filter: blur(10px);
+    box-shadow: 0 18px 48px rgba(0, 0, 0, 0.25);
+}
+.eyebrow {
+    display: inline-block;
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: rgba(92, 199, 255, 0.12);
+    color: var(--accent);
+    font-size: 12px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+}
+h1 {
+    margin: 16px 0 12px;
+    font-size: clamp(32px, 5vw, 52px);
+    line-height: 1.02;
+}
+p {
+    margin: 0 0 14px;
+    color: var(--muted);
+    line-height: 1.6;
+}
+.grid {
+    display: grid;
+    gap: 12px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-top: 22px;
+}
+.stat {
+    padding: 14px 16px;
+    border-radius: 18px;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+}
+.stat b {
+    display: block;
+    margin-bottom: 6px;
+    color: #fff;
+}
+form {
+    display: grid;
+    gap: 14px;
+}
+label {
+    display: block;
+    margin-bottom: 8px;
+    color: #cbe3ff;
+    font-size: 14px;
+}
+input {
+    width: 100%;
+    padding: 14px 16px;
+    border-radius: 14px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(255, 255, 255, 0.06);
+    color: #fff;
+    outline: none;
+}
+input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(92, 199, 255, 0.14);
+}
+button {
+    border: 0;
+    border-radius: 14px;
+    padding: 14px 18px;
+    font-weight: bold;
+    color: #04111b;
+    background: linear-gradient(135deg, #78deff, #1d90ff);
+    cursor: pointer;
+}
+.hint {
+    font-size: 13px;
+    color: var(--muted);
+}
+@media (max-width: 780px) {
+    .shell { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+<div class="shell">
+    <section class="hero">
+        <span class="eyebrow">PFM-M487 Maintenance Portal</span>
+        <h1>APROM boot update over Ethernet.</h1>
+        <p>This bootloader runs on M487JIDAE and exposes a lightweight HTTP interface for field update of the application image stored in APROM.</p>
+        <div class="grid">
+            <div class="stat">
+                <b>Target MCU</b>
+                M487JIDAE
+            </div>
+            <div class="stat">
+                <b>Board</b>
+                PFM-M487 EVB
+            </div>
+            <div class="stat">
+                <b>Network</b>
+                192.168.0.2 / Port 80
+            </div>
+            <div class="stat">
+                <b>Image Rule</b>
+                Upload CRC-patched APP binary
+            </div>
+        </div>
+    </section>
+
+    <section class="panel">
+        <span class="eyebrow">Login</span>
+        <h2>Firmware Update Access</h2>
+        <p>Use the configured maintenance account to open the upload workspace.</p>
+        <form method="POST" action="/checklogin.cgi">
+            <div>
+                <label for="username">User name</label>
+                <input id="username" type="text" name="username" autocomplete="username" required>
+            </div>
+            <div>
+                <label for="password">Password</label>
+                <input id="password" type="password" name="password" autocomplete="current-password" required>
+            </div>
+            <button type="submit">Open Upload Workspace</button>
+        </form>
+        <p class="hint">Default development credential remains configurable in <code>iap_boot.h</code>.</p>
+    </section>
+</div>
+</body>
+</html>
